@@ -1,184 +1,76 @@
 <div align="center">
 
-<img src="./docs/assets/super-mango-logo.svg" alt="Super Mango pixel-art logo" width="360" />
+<img src="docs/images/banner.webp" alt="Super Mango: run, jump and dodge your way through two pixel-art levels" width="100%" />
 
-# Super Mango
+**A 2D platform game written in C++ with raylib, with no game engine behind it.**
 
-### A retro 2D platformer built with C++ and raylib
+<img src="https://img.shields.io/badge/C%2B%2B14-C8471B?style=for-the-badge&logo=cplusplus&logoColor=white" alt="C++14" />
+<img src="https://img.shields.io/badge/raylib-C8471B?style=for-the-badge" alt="raylib" />
+<img src="https://img.shields.io/badge/Windows-C8471B?style=for-the-badge" alt="Windows" />
 
-[![C++](https://img.shields.io/badge/C%2B%2B-14-00599C?logo=c%2B%2B&logoColor=white)](https://isocpp.org/)
-[![raylib](https://img.shields.io/badge/raylib-4.5-000000)](https://www.raylib.com/)
-[![Platform](https://img.shields.io/badge/platform-Windows-0078D6?logo=windows&logoColor=white)](#download-and-play)
-[![Release](https://img.shields.io/badge/release-v1.0.0-2ea44f)](https://github.com/MahmoudNagiubX/Super-Mango-Game/releases/tag/v1.0.0)
-[![Status](https://img.shields.io/badge/status-playable%20demo-orange)](#project-status)
-
-**Run, jump, collect coins, survive moving hazards, and reach the goal across two pixel-art levels.**
-
-[Download v1.0.0](https://github.com/MahmoudNagiubX/Super-Mango-Game/releases/download/v1.0.0/Super-Mango-Windows-v1.0.0.zip)
-·
-[View release notes](https://github.com/MahmoudNagiubX/Super-Mango-Game/releases/tag/v1.0.0)
-·
-[Browse the source](./Super%20Mango%20Game%20Main)
+[Play it](#play-it) · [Screens](#screens) · [Controls](#controls) · [How it works](#how-it-works) · [Build it](#build-it)
 
 </div>
 
----
+## Play it
 
-## Overview
+1. Download [Super-Mango-Windows-v1.0.0.zip](https://github.com/MahmoudNagiubX/Super-Mango-Game/releases/download/v1.0.0/Super-Mango-Windows-v1.0.0.zip) (Windows).
+2. Extract the whole ZIP.
+3. Run `SuperMango.exe`. Keep it next to its DLL files and the `resources` folder.
 
-**Super Mango** is a side-scrolling platform game implemented in **C++14** with **raylib**. Instead of relying on a full game engine, the project implements its own gameplay loop, player movement, gravity, collision handling, camera tracking, tile rendering, enemy motion, scoring, audio, menus, and level progression.
+## Screens
 
-The repository is presented as a complete small software product: source code, playable Windows release, screenshots, build instructions, architecture notes, and an engineering roadmap.
-
-## Screenshots
-
-### Main Menu
-
-<p align="center">
-  <img src="./Super%20Mango%20Game%20Main/resources/graphics/backgrounds/Image%20(1).png" alt="Super Mango main menu" width="900" />
-</p>
-
-### Level 1 — Outdoor Adventure
-
-<p align="center">
-  <img src="./Super%20Mango%20Game%20Main/resources/graphics/backgrounds/Image%20(2).png" alt="Super Mango outdoor gameplay level" width="900" />
-</p>
-
-### Level 2 — Castle Challenge
-
-<p align="center">
-  <img src="./Super%20Mango%20Game%20Main/resources/graphics/backgrounds/Image%20(3).png" alt="Super Mango castle gameplay level" width="900" />
-</p>
-
-## Engineering Highlights
-
-- **Real-time application loop:** coordinates scenes, gameplay updates, rendering, audio, pausing, game-over handling, and the ending flow.
-- **Custom player controller:** horizontal movement, sprint acceleration, jumping, gravity, boundaries, camera tracking, health, lives, and temporary damage immunity.
-- **Tile-based levels:** each level is stored as a `17 × 130` character grid and rendered into 64-pixel terrain, platforms, hazards, and collectibles.
-- **Collision system:** handles platforms, coins, spikes, moving saws, enemies, falls, level goals, and respawn behavior.
-- **Sprite animation:** frame-based sprite-sheet animation with mirrored source rectangles for left/right movement.
-- **Release delivery:** packages the executable, resources, runtime DLLs, license notice, and play instructions into a downloadable Windows ZIP.
-
-## Gameplay
-
-| System | Behavior |
+| Level 1 | Level 2 |
 |---|---|
-| **Movement** | Move left/right, sprint, jump, and traverse a scrolling level |
-| **Health and lives** | Three-hit health system, respawning, and a game-over sequence |
-| **Scoring** | Coins increase the score; score milestones grant an extra life |
-| **Enemies** | Birds, spiders, and animated flame hazards |
-| **Environment** | Platforms, bridges, spikes, falls, and moving saws |
-| **Progression** | Reach the star to complete the current level |
-| **Audio** | Separate menu, level, and ending music with gameplay sound effects |
+| <img src="docs/images/level-1.webp" alt="Outdoor level with platforms, coins and enemies" /> | <img src="docs/images/level-2.webp" alt="Castle level with platforms and hazards" /> |
 
-### Controls
+<img src="docs/images/menu.webp" alt="Super Mango main menu" width="50%" />
 
-| Input | Action |
+## Controls
+
+| Key | Action |
 |---|---|
-| `A` | Move left |
-| `D` | Move right |
+| `A` / `D` | Move left / right |
 | `Left Shift` | Sprint |
 | `Space` | Jump |
 | `Esc` | Pause or resume |
-| `Q` | Return to the main menu while paused |
+| `Q` | Back to the menu while paused |
 
-## Architecture
+You can take three hits before losing a life. Coins add to your score, and score milestones give an extra life. Reach the star to finish a level.
 
-The codebase separates the main gameplay responsibilities into focused modules:
+## How it works
 
-| Module | Responsibility |
+| File | What it does |
 |---|---|
-| `main.cpp` | Application setup and top-level game loop |
-| `Menu` | Splash animation, main menu, controls, pause UI, and ending screen |
-| `Player` | Input, movement, physics, camera, health, lives, score, and HUD |
-| `Levels` | Tile maps, drawing, collisions, coins, hazards, progression, and death flow |
-| `Enemies` | Bird, spider, and flame movement plus reset behavior |
-| `Animations` | Texture loading, sprite frames, animation timers, and entity rendering |
+| `main.cpp` | Opens the window and runs the game loop |
+| `Player` | Movement, jumping, gravity, camera, health, lives and score |
+| `Levels` | Two maps stored as 17 × 130 character grids, plus collisions, coins and hazards |
+| `Enemies` | Birds, spiders and flames |
+| `Animations` | Sprite sheets and frame timing |
+| `Menu` | Splash, main menu, controls, pause and ending screens |
 
-```text
-Super-Mango-Game/
-├── .github/workflows/release.yml
-├── docs/assets/super-mango-logo.svg
-├── Super Mango Game Main/
-│   ├── Animations.cpp / Animations.h
-│   ├── Enemies.cpp / Enemies.h
-│   ├── Levels.cpp / Levels.h
-│   ├── Menu.cpp / Menu.h
-│   ├── Player.cpp / Player.h
-│   ├── main.cpp
-│   ├── Makefile
-│   ├── Super Mango.vcxproj
-│   ├── main.exe
-│   └── resources/
-└── README.md
-```
+## Build it
 
-## Download and Play
-
-1. Download [`Super-Mango-Windows-v1.0.0.zip`](https://github.com/MahmoudNagiubX/Super-Mango-Game/releases/download/v1.0.0/Super-Mango-Windows-v1.0.0.zip).
-2. Extract the complete ZIP archive.
-3. Open the extracted folder.
-4. Run `SuperMango.exe`.
-
-> [!IMPORTANT]
-> Keep `SuperMango.exe`, the included DLL files, and the `resources` directory together. The game loads its textures, sounds, music, and fonts through relative paths.
-
-## Build from Source
-
-### Requirements
-
-- Windows 10 or later
-- A C++14-compatible compiler
-- raylib 4.5 or a compatible release
-- Visual Studio 2022 or a raylib-configured MinGW/w64devkit environment
-
-### Clone
+You need a C++14 compiler and **raylib 5.5**. raylib 5.0 doesn't compile this code, because one drawing function changed.
 
 ```bash
 git clone https://github.com/MahmoudNagiubX/Super-Mango-Game.git
-cd Super-Mango-Game/"Super Mango Game Main"
+cd "Super-Mango-Game/Super Mango Game Main"
+g++ -std=c++14 main.cpp Menu.cpp Player.cpp Levels.cpp Enemies.cpp Animations.cpp -o SuperMango.exe -lraylib -lopengl32 -lgdi32 -lwinmm
 ```
 
-### Visual Studio
+On Linux, link with `-lraylib -lGL -lm -lpthread -ldl -lrt -lX11` instead. Run the game from the folder that holds `resources/`.
 
-Open `Super Mango.vcxproj`, configure the raylib include and library paths for your environment, select the required Windows target, and build.
+## Limitations
 
-### Command line
+- Movement is tied to the frame rate, so the game can feel different on a slow computer.
+- The levels are written inside the C++ code, so changing a map means recompiling.
+- There are no automated tests.
 
-Run from `Super Mango Game Main` in a raylib-configured MinGW environment:
+## Credits
 
-```bash
-g++ -std=c++14 \
-  main.cpp Menu.cpp Player.cpp Levels.cpp Enemies.cpp Animations.cpp \
-  -o SuperMango.exe \
-  -lraylib -lopengl32 -lgdi32 -lwinmm
-```
+Made with [raylib](https://www.raylib.com/). See [LICENSE.txt](Super%20Mango%20Game%20Main/LICENSE.txt) for the licence notice. Art, sounds and fonts from other people keep their own licences.
 
-Run the executable from the same directory as `resources/`.
+## Author
 
-## Next Engineering Improvements
-
-- Replace frame-dependent movement with delta-time-based updates.
-- Move level layouts from large C++ arrays into external map files.
-- Add CMake and automated build validation for reproducible builds.
-- Introduce RAII-based resource ownership and targeted tests for deterministic gameplay logic.
-
-## Developer
-
-### Mahmoud Nagiub
-
-I am a Software Engineering student building practical projects across software engineering, AI systems, and systems-level development. This project highlights my foundation in **C++**, real-time application flow, interactive graphics, modular design, debugging, and packaging software for other people to run.
-
-- GitHub: [@MahmoudNagiubX](https://github.com/MahmoudNagiubX)
-
-## License and Asset Notes
-
-The repository includes a license notice in [`Super Mango Game Main/LICENSE.txt`](./Super%20Mango%20Game%20Main/LICENSE.txt). raylib and any third-party visual, audio, font, or runtime assets remain subject to their respective licenses and attribution requirements.
-
----
-
-<div align="center">
-
-Built with C++ and raylib. 🥭
-
-</div>
+Built by **Mahmoud Nagiub**, Software Engineering student at the Egyptian Chinese University. More projects on [my GitHub profile](https://github.com/MahmoudNagiubX).
