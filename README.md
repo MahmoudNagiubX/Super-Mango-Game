@@ -22,6 +22,13 @@
 
 Super Mango is a 2D platform game written in C++ with raylib, with no game engine behind it. Reach the star at the end of each level, collect coins and stay clear of birds, spiders and flames.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/animated/run-dark.svg" />
+    <img src="docs/animated/run-light.svg" alt="A small hero runs, jumps over a gap and a flame, and passes coins." width="100%" />
+  </picture>
+</p>
+
 ## Features
 
 | Feature | What it does |
