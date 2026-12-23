@@ -1,73 +1,55 @@
-name: Publish Windows Demo
+# Builds the Windows version from source. Pull requests only check that it builds.
+# Running it by hand from the Actions tab also publishes a GitHub release.
+name: Windows build
 
 on:
+  pull_request:
   workflow_dispatch:
     inputs:
       version:
-        description: Release tag using semantic versioning, for example v1.1.0
+        description: Release tag, for example v1.0.1
         required: true
-        default: v1.0.0
+        default: v1.0.1
 
 permissions:
-  contents: write
+  contents: read
+
+env:
+  RAYLIB: raylib-5.5_win64_mingw-w64
+  PACKAGE: Super-Mango-Windows
 
 jobs:
-  package-and-release:
-    name: Package and publish Windows demo
-    runs-on: ubuntu-latest
-
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Validate release version
-        id: version
-        shell: bash
+      - name: Download raylib
         run: |
-          set -euo pipefail
-          VERSION="${{ inputs.version }}"
+          curl -fsSLO "https://github.com/raysan5/raylib/releases/download/5.5/$RAYLIB.zip"
+          7z x "$RAYLIB.zip" -o"$(cygpath -w "$RUNNER_TEMP")" > /dev/null
 
-          if [[ ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "Version must use semantic versioning, for example v1.1.0."
-            exit 1
-          fi
-
-          echo "value=$VERSION" >> "$GITHUB_OUTPUT"
-
-      - name: Build portable Windows package
-        id: package
-        shell: bash
+      - name: Compile
         run: |
-          set -euo pipefail
+          RL="$(cygpath -m "$RUNNER_TEMP")/$RAYLIB"
+          mkdir -p "$PACKAGE"
+          OUT="$PWD/$PACKAGE/SuperMango.exe"
+          cd "Super Mango Game Main"
+          g++ -std=c++14 -O2 main.cpp Menu.cpp Player.cpp Levels.cpp Enemies.cpp Animations.cpp -o "$OUT" -I"$RL/include" -L"$RL/lib" -lraylib -lopengl32 -lgdi32 -lwinmm -static -mwindows
 
-          VERSION="${{ steps.version.outputs.value }}"
-          GAME_DIR="Super Mango Game Main"
-          PACKAGE_DIR="Super-Mango-Windows-$VERSION"
-          ASSET_NAME="$PACKAGE_DIR.zip"
+      - name: Add the files the game needs
+        run: |
+          cp -R "Super Mango Game Main/resources" "$PACKAGE/resources"
+          cp "Super Mango Game Main/LICENSE.txt" "$PACKAGE/LICENSE.txt"
+          cp "$RUNNER_TEMP/$RAYLIB/LICENSE" "$PACKAGE/raylib-LICENSE.txt"
+          cat > "$PACKAGE/README.txt" <<'EOF'
+          SUPER MANGO
 
-          test -f "$GAME_DIR/main.exe"
-          test -d "$GAME_DIR/resources"
+          Run SuperMango.exe and keep it next to the other files in this folder.
 
-          mkdir -p "$PACKAGE_DIR"
-          cp "$GAME_DIR/main.exe" "$PACKAGE_DIR/SuperMango.exe"
-          cp -R "$GAME_DIR/resources" "$PACKAGE_DIR/resources"
-          cp "$GAME_DIR/LICENSE.txt" "$PACKAGE_DIR/LICENSE.txt"
-
-          for runtime_file in libgcc_s_dw2-1.dll libstdc++-6.dll libwinpthread-1.dll; do
-            if [ -f "$GAME_DIR/$runtime_file" ]; then
-              cp "$GAME_DIR/$runtime_file" "$PACKAGE_DIR/"
-            fi
-          done
-
-          cat > "$PACKAGE_DIR/README.txt" <<'EOF'
-          SUPER MANGO — WINDOWS DEMO
-
-          How to run:
-          1. Extract the complete ZIP archive.
-          2. Keep SuperMango.exe, the resources folder, and the DLL files together.
-          3. Run SuperMango.exe.
-
-          Controls:
           A           Move left
           D           Move right
           Left Shift  Sprint
@@ -75,60 +57,70 @@ jobs:
           Escape      Pause or resume
           Q           Return to the menu while paused
 
-          Repository:
           https://github.com/MahmoudNagiubX/Super-Mango-Game
           EOF
 
-          zip -r "$ASSET_NAME" "$PACKAGE_DIR"
-          echo "asset=$ASSET_NAME" >> "$GITHUB_OUTPUT"
-
-      - name: Prepare release notes
-        shell: bash
+      - name: Start the game and check that it keeps running
+        shell: pwsh
         run: |
-          set -euo pipefail
-          VERSION="${{ steps.version.outputs.value }}"
+          # The runner has no graphics card, so a copy of the game uses Mesa's software renderer.
+          $mesa = "24.3.4"
+          curl.exe -fsSLo mesa.7z "https://github.com/pal1000/mesa-dist-win/releases/download/$mesa/mesa3d-$mesa-release-mingw.7z"
+          7z x mesa.7z -omesa | Out-Null
+          Copy-Item $env:PACKAGE smoke -Recurse
+          Copy-Item mesa/x64/*.dll smoke
+          $env:GALLIUM_DRIVER = "llvmpipe"
+          $game = Start-Process "smoke/SuperMango.exe" -WorkingDirectory smoke -PassThru
+          Start-Sleep 15
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $size = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          $shot = New-Object System.Drawing.Bitmap $size.Width, $size.Height
+          [System.Drawing.Graphics]::FromImage($shot).CopyFromScreen(0, 0, 0, 0, $shot.Size)
+          $shot.Save("$PWD/screen.png")
+          if ($game.HasExited) { throw "The game closed with code $($game.ExitCode)" }
+          Stop-Process -Id $game.Id
 
-          cat > release-notes.md <<EOF
-          ## Super Mango $VERSION — Windows Demo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshot
+          path: screen.png
 
-          A playable Windows build of **Super Mango**, a 2D platformer developed with C++ and raylib.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Super-Mango-Windows
+          path: Super-Mango-Windows
+          if-no-files-found: error
 
-          ### Included
-          - Two complete side-scrolling levels
-          - Movement, sprinting, jumping, health, lives, and scoring
-          - Birds, spiders, flame hazards, spikes, falls, and moving saws
-          - Menu, controls screen, pause flow, game-over sequence, and ending scene
-          - Required textures, audio, fonts, and available runtime DLLs
+  release:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Check the version
+        run: '[[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]'
 
-          ### Run the game
-          1. Download the attached ZIP file.
-          2. Extract the complete archive.
-          3. Run \`SuperMango.exe\`.
+      - uses: actions/download-artifact@v4
+        with:
+          name: Super-Mango-Windows
+          path: Super-Mango-Windows
 
-          Keep the executable, DLL files, and \`resources\` directory together.
+      - name: Publish
+        run: |
+          zip -qr "Super-Mango-Windows-$VERSION.zip" Super-Mango-Windows
+          cat > notes.md <<'EOF'
+          A playable Windows build of Super Mango, a 2D platformer made with C++ and raylib. It has two levels, enemies, moving saws and a menu.
+
+          ### Play it
+
+          1. Download the ZIP file below.
+          2. Extract the whole ZIP.
+          3. Run `SuperMango.exe`. Keep it next to the `resources` folder.
+
+          Windows may show a warning the first time, because the file is not signed.
           EOF
-
-      - name: Create or update GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          VERSION="${{ steps.version.outputs.value }}"
-          ASSET="${{ steps.package.outputs.asset }}"
-          TITLE="Super Mango $VERSION — Windows Demo"
-
-          if gh release view "$VERSION" >/dev/null 2>&1; then
-            gh release upload "$VERSION" "$ASSET" --clobber
-            gh release edit "$VERSION" \
-              --title "$TITLE" \
-              --notes-file release-notes.md \
-              --latest
-          else
-            gh release create "$VERSION" "$ASSET" \
-              --target "$GITHUB_SHA" \
-              --title "$TITLE" \
-              --notes-file release-notes.md \
-              --latest
-          fi
+          gh release create "$VERSION" "Super-Mango-Windows-$VERSION.zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Super Mango $VERSION" --notes-file notes.md
